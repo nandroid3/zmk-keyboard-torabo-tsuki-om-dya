@@ -7,7 +7,11 @@ include:
     artifact-name: torabo_tsuki_lp_right_central
   - board: bmp_boost
     shield: torabo_tsuki_lp_left
-    snippet: dya-studio-peripheral
+    # studio-rpc-usb-uart is kept on the peripheral only to provide the USB
+    # CDC ACM plumbing that zmk-feature-cdc-acm-bootloader-trigger selects.
+    # CONFIG_ZMK_STUDIO is off here, so no Studio RPC is built into it.
+    snippet: >-
+      studio-rpc-usb-uart dya-studio-peripheral
     artifact-name: torabo_tsuki_lp_left_peripheral
   - board: bmp_boost
     shield: settings_reset
