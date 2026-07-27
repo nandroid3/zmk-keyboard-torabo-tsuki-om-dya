@@ -341,11 +341,17 @@ input event code を、後ろに runtime processor の定義を置く。
 
 ```dts
 #include "torabo_tsuki_lp.dtsi"
+#include <zephyr/dt-bindings/dt-util.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <input/processors.dtsi>
 #include <input/processors/runtime-input-processor.dtsi>
 #include <dt-bindings/zmk/input_transform.h>
 ```
+
+`dt-util.h` は後述の `active-layers = <BIT(3)>` のために必要である。`BIT()` は
+`zephyr/sys/util_macro.h` の定義であり、DTS からは `dt-util.h` 経由でしか
+公開されない。ほかの include はいずれもこれを引き込まないため、省略すると
+dtc の構文エラーになる。`<8>` と直接書いてもよい。
 
 同じ右 overlay で、`&pointing_listener` の既存の X/Y 反転を先頭に残し、
 runtime processor を後ろへ追加する。
@@ -417,17 +423,49 @@ include:
 
   - board: bmp_boost
     shield: torabo_tsuki_lp_left
-    snippet: dya-studio-peripheral
+    snippet: >-
+      studio-rpc-usb-uart dya-studio-peripheral
     artifact-name: torabo_tsuki_lp_left_peripheral
 
   - board: bmp_boost
     shield: settings_reset
 ```
 
-標準 ZMK の推奨どおり、`studio-rpc-usb-uart` は central だけに付ける。
-元リポジトリでは左 peripheral にも付いているが、DYA 対応後は不要である。
 サイズは build entry や artifact 名では指定しない。初回起動後、DYA Studio で
 S Layout を選択・保存する。
+
+#### peripheral の `studio-rpc-usb-uart` を外せない理由
+
+標準 ZMK の推奨は `studio-rpc-usb-uart` を central だけに付けることだが、
+torabo-tsuki LP では左 peripheral からも外せない。
+
+`zmk-feature-cdc-acm-bootloader-trigger` の Kconfig は `depends on` を持たず、
+`USB_CDC_ACM` を無条件に `select` する。`bootloader_trigger` ノードは
+`torabo_tsuki_lp.dtsi` にあり左右共通なので、peripheral でも有効になる。
+
+一方 `USB_CDC_ACM` は
+`SERIAL && DT_HAS_ZEPHYR_CDC_ACM_UART_ENABLED && USB_DEVICE_STACK` を要求する。
+split peripheral では `ZMK_USB` が n に固定されるため、これらを供給していたのは
+`studio-rpc-usb-uart` snippet の `CONFIG_USB_DEVICE_STACK=y` / `CONFIG_SERIAL=y` と、
+`&zephyr_udc0` 配下の `zephyr,cdc-acm-uart` ノードである。
+
+外すと次の Kconfig エラーでビルドが止まる。
+
+```
+error: USB_CDC_ACM (defined at subsys/usb/device/class/Kconfig.cdc:6) has direct
+dependencies SERIAL && DT_HAS_ZEPHYR_CDC_ACM_UART_ENABLED && USB_DEVICE_STACK
+with value n, but is currently being y-selected by the following symbols:
+ - ZMK_CDC_ACM_BOOTLOADER_TRIGGER
+```
+
+peripheral では `CONFIG_ZMK_STUDIO` を有効にしないため、この snippet を付けても
+Studio RPC 本体はビルドされず、USB CDC ACM の配線だけが残る。手順4の方針
+（peripheral に Studio transport と `*_STUDIO_RPC` を載せない）とは矛盾しない。
+
+1200bps トリガでのブートローダ起動を左半分で使わないなら、代わりに
+peripheral 用 `.conf` へ `CONFIG_ZMK_CDC_ACM_BOOTLOADER_TRIGGER=n` を書いて
+snippet を外す方法もある。その場合、左半分の書き込みはリセットボタンの
+ダブルタップで行う。
 
 ### 手順8: GitHub Actions でビルドする
 
@@ -586,9 +624,13 @@ bond 不整合が疑われる場合は、キーボード側の対象 profile と
 
 ### peripheral の firmware が大きい、または Studio RPC 関連で失敗する
 
-- peripheral から `studio-rpc-usb-uart` を外す。
-- peripheral に `*_STUDIO_RPC=y` を入れていないか確認する。
+- peripheral に `CONFIG_ZMK_STUDIO=y` や `*_STUDIO_RPC=y` を入れていないか確認する。
+  これらが無効なら、`studio-rpc-usb-uart` が付いていても Studio RPC 本体は
+  ビルドされない。
 - central/peripheral snippet の割り当てを確認する。
+- peripheral から `studio-rpc-usb-uart` を外す場合は、手順7の
+  「peripheral の `studio-rpc-usb-uart` を外せない理由」を先に確認する。
+  併せて `CONFIG_ZMK_CDC_ACM_BOOTLOADER_TRIGGER=n` にしないとビルドが止まる。
 
 ### DYA Studio に接続できるがキーマップを変更できない
 
