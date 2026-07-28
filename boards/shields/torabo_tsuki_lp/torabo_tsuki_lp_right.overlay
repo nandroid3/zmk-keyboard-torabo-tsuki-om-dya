@@ -16,14 +16,6 @@
     col-offset = <7>;
 };
 
-&size_m_transform {
-    col-offset = <7>;
-};
-
-&size_l_transform {
-    col-offset = <7>;
-};
-
 &mouse_runtime_input_processor {
     // layer_1 は元キーマップのマウスボタン用レイヤー
     temp-layer-enabled;
