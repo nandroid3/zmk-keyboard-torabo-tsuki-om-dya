@@ -35,6 +35,6 @@
     y-codes = <INPUT_REL_Y>;
     xy-to-scroll-enabled;
 
-    // layer_3 を押している間、トラックボールをスクロールにする
-    active-layers = <BIT(3)>;
+    // layer_2 (Scroll) を押している間、トラックボールをスクロールにする
+    active-layers = <BIT(2)>;
 };
