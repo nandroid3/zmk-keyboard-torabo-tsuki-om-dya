@@ -13,5 +13,16 @@ include:
     snippet: >-
       studio-rpc-usb-uart dya-studio-peripheral
     artifact-name: torabo_tsuki_lp_left_peripheral
+  # 切り分け用。&studio_unlock を押さずに DYA Studio へ接続できる。
+  # 通常はこちらを書き込まないこと。dya-studio-debug-unlocked は
+  # dya-studio-central の CONFIG_ZMK_STUDIO_LOCKING=y を上書きするため、
+  # 必ず後ろに置く。
+  - board: bmp_boost
+    shield: torabo_tsuki_lp_right
+    snippet: >-
+      studio-rpc-usb-uart split-central input-trackball input-listener
+      dya-studio-central dya-studio-debug-unlocked
+    artifact-name: torabo_tsuki_lp_right_central_debug
+
   - board: bmp_boost
     shield: settings_reset
