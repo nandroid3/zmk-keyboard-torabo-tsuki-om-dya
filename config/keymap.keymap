@@ -15,17 +15,6 @@
         };
     };
 
-    conditional_layers {
-        compatible = "zmk,conditional-layers";
-
-        // 左親指 (layer 2) と右親指 (layer 3) を同時に保持すると
-        // Symbol (layer 4) が有効になる。
-        symbol_layer {
-            if-layers = <2 3>;
-            then-layer = <4>;
-        };
-    };
-
     keymap {
         compatible = "zmk,keymap";
 
@@ -36,7 +25,7 @@
 &kp TAB    &kp Q      &kp W     &kp E     &kp R     &kp T                                                          &kp Y        &kp U       &kp I      &kp O     &kp P                 &kp BSPC
 &kp CAPS   &kp A      &kp S     &kp D     &kp F     &kp G        &mkp LCLK                  &mkp RCLK              &kp H        &kp J       &kp K      &kp L     &kp SEMI              &kp SQT
 &kp LSHFT  &kp Z      &kp X     &kp C     &kp V     &kp B        &kp SPACE                  &kp RET                &kp N        &kp M       &kp COMMA  &kp DOT   &mt RIGHT_SHIFT FSLH  &kp RSHFT
-&kp LCTRL  &kp LCTRL  &kp LGUI  &kp LALT  &kp BSPC  &lt 2 SPACE  &mt LEFT_SHIFT LANGUAGE_1  &mt RSHIFT LANGUAGE_2  &lt 3 ENTER  &lt 5 BSPC  &kp RALT   &kp RGUI  &kp RCTRL             &kp RCTRL
+&kp LCTRL  &kp LCTRL  &kp LGUI  &kp LALT  &lt 4 BSPC  &lt 2 SPACE  &mt LEFT_SHIFT LANGUAGE_1  &mt RSHIFT LANGUAGE_2  &lt 3 ENTER  &lt 5 BSPC  &kp RALT   &kp RGUI  &kp RCTRL             &kp RCTRL
             >;
         };
 
@@ -67,15 +56,15 @@
         layer_3 {
             display-name = "Num";
             bindings = <
-&trans  &trans   &trans   &trans   &trans   &trans                   &trans   &trans   &trans   &trans   &trans   &trans
-&trans  &trans   &trans   &trans   &trans   &trans                   &trans   &trans   &trans   &trans   &trans   &trans
-&trans  &kp N1   &kp N2   &kp N3   &kp N4   &kp N5   &trans  &trans  &kp N6   &kp N7   &kp N8   &kp N9   &kp N0   &trans
-&trans  &trans   &trans   &trans   &trans   &trans   &trans  &trans  &trans   &trans   &trans   &trans   &trans   &trans
-&trans  &trans   &trans   &trans   &trans   &trans   &trans  &trans  &trans   &trans   &trans   &trans   &trans   &trans
+&trans  &trans   &trans   &trans   &trans   &trans                   &trans   &trans   &trans        &trans    &trans        &trans
+&trans  &kp N1   &kp N2   &kp N3   &kp N4   &kp N5                   &kp N6   &kp N7   &kp N8        &kp N9    &kp N0        &trans
+&trans  &kp F1   &kp F2   &kp F3   &kp F4   &kp F5   &trans  &trans  &kp F6   &kp LEFT &kp UP_ARROW  &kp RIGHT &kp PG_UP     &trans
+&trans  &kp F6   &kp F7   &kp F8   &kp F9   &kp F10  &trans  &trans  &kp F12  &kp HOME &kp DOWN      &kp END   &kp PAGE_DOWN &trans
+&trans  &trans   &trans   &trans   &trans   &trans   &trans  &trans  &trans   &trans   &trans        &trans    &trans        &trans
             >;
         };
 
-        // layer 2 と layer 3 の同時保持で有効になる。
+        // 左親指の外側 BS を保持している間有効。
         // 記号名は US 配列基準。JIS 配列の OS では刻印と一致しない場合がある。
         layer_4 {
             display-name = "Symbol";
