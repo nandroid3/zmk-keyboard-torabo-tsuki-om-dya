@@ -57,5 +57,25 @@
 &trans  &studio_unlock  &trans  &trans   &kp DELETE    &kp TAB     &trans  &trans  &trans            &trans     &trans         &trans     &trans      &trans
             >;
         };
+
+        // DYA Studio / ZMK Studio の「Add new layer」で使える予約レイヤー。
+        // status = "reserved" のレイヤーは通常ビルドでは無視され、
+        // CONFIG_ZMK_STUDIO=y のビルドでのみ Studio へ現れる。
+        // ここに並べた数が、追加できるレイヤー数の上限になる。
+        extra_1 {
+            status = "reserved";
+        };
+
+        extra_2 {
+            status = "reserved";
+        };
+
+        extra_3 {
+            status = "reserved";
+        };
+
+        extra_4 {
+            status = "reserved";
+        };
     };
 };
