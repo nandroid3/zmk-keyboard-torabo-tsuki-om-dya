@@ -28,8 +28,8 @@
             , <&key_physical_attrs 100 100  200  200       0     0     0>
             , <&key_physical_attrs 100 100  300  200       0     0     0>
             , <&key_physical_attrs 100 100  400  200       0     0     0>
-            , <&key_physical_attrs 100 100  500  200       0     0     0>
-            , <&key_physical_attrs 100 100  850  200       0     0     0>
+            , <&key_physical_attrs 100 100  600  335       0     0     0>
+            , <&key_physical_attrs 100 100  750  335       0     0     0>
             , <&key_physical_attrs 100 100  950  200       0     0     0>
             , <&key_physical_attrs 100 100 1050  200       0     0     0>
             , <&key_physical_attrs 100 100 1150  200       0     0     0>
