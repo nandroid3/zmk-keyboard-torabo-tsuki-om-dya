@@ -21,6 +21,17 @@ manifest:
     - name: zmk-module-runtime-input-processor
       remote: cormoran
       revision: zmk-v0.3.0.0
+    # runtime macro / runtime combo の共通基盤。両モジュールの west.yml は
+    # これを main で import するため、revision を固定する目的で明示的に置く。
+    - name: zmk-feature-custom-settings
+      remote: cormoran
+      revision: c6a7fef3a3be3d3ace5de9a4b0628c6418cd1f3f
+    - name: zmk-feature-runtime-macro
+      remote: cormoran
+      revision: 38530962eb7061b60efcb98e84585cfb1f0cb6de
+    - name: zmk-feature-runtime-combo
+      remote: cormoran
+      revision: d9490e7b5d41c516221d131241009e81740efcee
     - name: zmk-component-bmp-boost
       remote: sekigon-gonnoc
       import: west.yml

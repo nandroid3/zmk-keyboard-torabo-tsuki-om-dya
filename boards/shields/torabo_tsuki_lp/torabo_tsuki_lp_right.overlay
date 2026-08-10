@@ -4,6 +4,11 @@
 #include <input/processors.dtsi>
 #include <input/processors/runtime-input-processor.dtsi>
 #include <dt-bindings/zmk/input_transform.h>
+// &rmacro (runtime macro) の behavior を定義する。central だけが
+// CONFIG_ZMK_RUNTIME_MACRO を有効にするため、共通の config/keymap.keymap では
+// なく右 central の overlay に置く。runtime combo は position ベースなので
+// behavior の定義を必要としない。
+#include <behaviors/runtime_macro.dtsi>
 
 &pointing_listener {
     input-processors =
