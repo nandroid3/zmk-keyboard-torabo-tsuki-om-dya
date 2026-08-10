@@ -44,6 +44,30 @@
 したがって Zephyr 4.1 への移行を待たずに導入できる。§12 の移行方針そのものは
 変更しない。
 
+### 2.1 ただし custom settings の最新版は Zephyr 3.5 でビルドできない
+
+ZMK 側の API は足りているが、`zmk-feature-custom-settings` の 2026-07-07 以降の
+`main` は Zephyr 4.1 の機能を2つ使っており、ZMK v0.3 が固定する
+`zmkfirmware/zephyr` `v3.5.0+zmk-fixes` では通らない。
+
+| 使用箇所 | Zephyr 3.5 での結果 |
+| --- | --- |
+| `Kconfig` の `configdefault MAIN_STACK_SIZE` | kconfiglib が構文エラーで停止する (`couldn't parse 'configdefault MAIN_STACK_SIZE'`) |
+| `CMakeLists.txt` の `zephyr_linker_sources(ROM_SECTIONS ...)` | `ROM_SECTIONS` という location が存在しない。ZMK v0.3 本体は同じ `ITERABLE_SECTION_ROM` を `SECTIONS` へ置いている |
+
+どちらも `main` の "Simplification P4" (2026-07-07, `d1b6644`) 前後で入った。
+`ROM_SECTIONS` のほうが、runtime macro / runtime combo が必要とする新 API
+(`ZMK_CUSTOM_SETTING_KEYSPACE_DEFINE_WITH_POOL_SIZE`、
+`zmk_custom_settings_notify_suppress_begin`) より **先に** 入っているため、
+「Zephyr 3.5 で通り、かつ各モジュールの最新 `main` を満たす」custom settings の
+revision は存在しない。
+
+そこで3モジュールとも、Zephyr 3.5 で通る最後の組み合わせに揃えて固定した (§3)。
+`zmk-feature-runtime-macro` と `zmk-feature-runtime-combo` 自体には
+Zephyr 4.1 依存はなく、固定しているのは custom settings に合わせるためである。
+
+最新版を使いたい場合は、§12 の Zephyr 4.1 / `main+dya` 移行を先に行う。
+
 ## 3. モジュールの revision 固定
 
 両モジュールの `west.yml` は `zmk-feature-custom-settings` を `main` で import する。
@@ -52,15 +76,16 @@
 
 | 依存 | 固定した revision | 内容 |
 | --- | --- | --- |
-| `zmk-feature-custom-settings` | `c6a7fef3a3be3d3ace5de9a4b0628c6418cd1f3f` | 2026-07-22 時点の `main` |
-| `zmk-feature-runtime-macro` | `38530962eb7061b60efcb98e84585cfb1f0cb6de` | 2026-07-18 時点の `main` |
-| `zmk-feature-runtime-combo` | `d9490e7b5d41c516221d131241009e81740efcee` | 2026-07-18 時点の `main` |
+| `zmk-feature-custom-settings` | `5be86dcfb903ecc12624b02cadb40bbdbc78abe3` | 2026-07-07。`ROM_SECTIONS` 化 (`d1b6644`) の直前 |
+| `zmk-feature-runtime-macro` | `0a7c3bcefb63f479fe0292aaff2301f2c0440543` | 2026-07-06。keyspace 化 (`3262a1f`) の直前 |
+| `zmk-feature-runtime-combo` | `b067f7c2c3aea609fd2d6a9fb00ffe73e2586893` | 2026-07-07 |
 
-custom-settings には `zmk-v0.4.0.0` タグがあるが、これは ZMK v0.4 向けであり、
-上2モジュールの `main` が想定する依存先ではないため使わない。
+この3点で、各モジュールが呼ぶ custom settings の API がすべて揃っていることを
+確認済み。custom settings には `zmk-v0.4.0.0` タグがあるが、これは ZMK v0.4 /
+Zephyr 4.1 向けなので使わない。
 
-更新する場合は、1依存ずつ動かして右 central、左 peripheral、settings reset の
-3成果物を再ビルドする。
+3モジュールの `main` を追跡してはいけない。§2.1 のとおりビルドが通らなくなる。
+更新するのは Zephyr 4.1 へ移行した後にする。
 
 ## 4. 変更点
 
@@ -88,6 +113,8 @@ CONFIG_ZMK_RUNTIME_COMBO_STUDIO_RPC=y
 CONFIG_ZMK_STUDIO_RPC_RX_BUF_SIZE=192
 CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES=192
 CONFIG_ZMK_LOW_PRIORITY_THREAD_STACK_SIZE=2048
+CONFIG_ZMK_STUDIO_RPC_THREAD_STACK_SIZE=8192
+CONFIG_MAIN_STACK_SIZE=2048
 ```
 
 各値の理由:
@@ -102,6 +129,14 @@ CONFIG_ZMK_LOW_PRIORITY_THREAD_STACK_SIZE=2048
   192 にした。
 - `LOW_PRIORITY_THREAD_STACK_SIZE` の既定は 768。一覧系 notification の encode を
   低優先度ワークキューで行うため 2048 にする。
+- `STUDIO_RPC_THREAD_STACK_SIZE=8192` は、固定した runtime macro が `GetMacro` の
+  step 一覧を RPC スレッドスタックへ積むため。既定の 4096 のままだと
+  `K_ERR_STACK_CHK_FAIL` の watchdog reset でフリーズする (README 記載)。
+  これを不要にした改修は、Zephyr 4.1 を要求する版にしか入っていない。
+- `MAIN_STACK_SIZE=2048` は custom settings の load 経路 (pool 化された
+  large value) への備え。Zephyr 既定の 1024 では起動時にスタックが溢れる
+  事例が上流で報告されている。上流はこれを `configdefault` で入れたが、
+  §2.1 のとおり Zephyr 3.5 では使えないため、こちらで明示する。
 
 追加していない設定:
 
@@ -112,12 +147,8 @@ CONFIG_ZMK_LOW_PRIORITY_THREAD_STACK_SIZE=2048
   `ZMK_BEHAVIOR_LOCAL_ID_TYPE_SETTINGS_TABLE` で動いており、CRC16 へ切り替えると
   behavior local ID の採番方式が変わるため、**flash に保存済みのキーマップが
   読めなくなる**。settings 使用量を減らす以外の利点がないので切り替えない。
-- `CONFIG_ZMK_STUDIO_RPC_THREAD_STACK_SIZE` の引き上げ
-  現行の runtime macro は大きなバッファを RPC スレッドスタックへ置かないため、
-  既定の 4096 のままでよい (README 記載)。
 - custom settings の機能ゲート (`ARRAY` / `RECORD` / `KEYSPACE` など)
-  すべて `default y` で、runtime macro は `KEYSPACE`、runtime combo は `ARRAY` を
-  使う。flash が足りなくなった場合のみ、未使用のものを個別に n にする。
+  固定した `5be86dc` にはまだ存在しない。array と keyspace は常に組み込まれる。
 
 ### 4.3 `boards/shields/torabo_tsuki_lp/torabo_tsuki_lp_right.overlay`
 
@@ -141,17 +172,20 @@ keymap への include も必要ない。
 1. 右 central を USB 接続し、`&lt 3 ENTER` を保持しながら左下外側の
    `&studio_unlock` を押す。
 2. DYA Studio へ接続し、custom subsystem 一覧から runtime macro の Web UI を開く。
-3. 名前を入れて **Create** する。割り当てられた **slot 番号**が一覧に表示される。
-4. ステップを編集し、**Write Memory** (一時) か **Save** (永続) を押す。
+3. slot (0〜7) を選び、表示名とステップを編集する。
+4. **Write Memory** (一時) か **Save** (永続) を押す。
+   メモリ上の変更は pending として残るので、**Save Pending** で永続化するか
+   **Discard Pending** で保存済みの値へ戻す。
 5. DYA Studio の Keymap 画面で、任意のキーへ `Runtime Macro` behavior を割り当て、
    パラメータに 3. の slot 番号を入れる。
 
-slot 番号は作成時に決まる値で、事前に選ぶものではない。一覧または
-`ListMacros` の応答で確認する。
+固定した版では slot は 0〜`CONFIG_ZMK_RUNTIME_MACRO_COUNT - 1` の固定枠で、
+自分で選ぶ。名前で作成・改名する方式は、Zephyr 4.1 を要求する新しい版の
+仕様なのでこの構成には入っていない。
 
-既定値: 同時に存在できるマクロ 8件、名前 24 バイト、全マクロ共有プール 1024 バイト、
-1件あたり 256 バイト。増やす場合は `CONFIG_ZMK_RUNTIME_MACRO_COUNT` /
-`_POOL_BYTES` / `_MAX_BYTES` を central snippet へ追加する
+既定値: マクロ 8スロット、全マクロ共有プール 1024 バイト、1件あたり 256 バイト。
+増やす場合は `CONFIG_ZMK_RUNTIME_MACRO_COUNT` / `_POOL_BYTES` / `_MAX_BYTES` を
+central snippet へ追加する
 (`_MAX_BYTES` を上げるときは `CONFIG_ZMK_CUSTOM_SETTINGS_LARGE_VALUE_MAX_SIZE` も
 同じ値まで上げる)。
 
@@ -180,8 +214,8 @@ slot 番号は作成時に決まる値で、事前に選ぶものではない。
 - 既存の受け入れ条件 (`docs/dya-studio-torabo-tsuki-lp.md` §10) がすべて維持されている。
   特に、保存済みキーマップと physical layout の選択が失われていない。
 - DYA Studio の custom subsystem 一覧に runtime macro と runtime combo が出る。
-- unlock 前でもマクロ一覧 (slot / 名前 / サイズ) を閲覧でき、
-  unlock 後に内容の読み書きができる。
+- unlock 後にマクロの読み書きができる (固定した版の runtime macro subsystem は
+  `SECURED` 登録で、閲覧にも unlock が要る)。
 - マクロを作成して任意のキーへ割り当て、再起動後も再生できる。
 - コンボを作成して発火し、再起動後も残る。
 - 左 peripheral のファームウェアサイズと挙動が変わっていない。
@@ -192,20 +226,26 @@ slot 番号は作成時に決まる値で、事前に選ぶものではない。
 
 - 右 central の成果物を書き込んだか確認する。左 peripheral には載っていない。
 - `dya-studio-central` snippet が build entry に付いているか確認する。
-- unlock 済みか確認する。一覧の表示は unlock 不要だが、編集には unlock が要る。
+- unlock 済みか確認する。runtime macro は subsystem 全体が `SECURED` 登録なので、
+  一覧の表示にも unlock が必要である。
 
 ### マクロの保存で「Macro pool full」と出る
 
 - 共有プール (既定 1024 バイト) が埋まっている。不要なマクロを消すか、
   `CONFIG_ZMK_RUNTIME_MACRO_POOL_BYTES` を上げる。
 
-### ビルドが flash 不足で失敗する
+### ビルドが Kconfig の構文エラーや不明な location で失敗する
 
-- custom settings の未使用機能を個別に無効にする
-  (`CONFIG_ZMK_CUSTOM_SETTINGS_RECORD=n` など)。runtime macro は `KEYSPACE`、
-  runtime combo は `ARRAY` を使うので、この2つは残す。
+- `config/west.yml` の3モジュールが §3 の revision のままか確認する。
+  `main` を追跡すると §2.1 のとおり Zephyr 3.5 では通らない。
+
+### ビルドが flash / RAM 不足で失敗する
+
 - `CONFIG_ZMK_RUNTIME_COMBO_MAX_COMBOS` と
   `CONFIG_ZMK_RUNTIME_MACRO_COUNT` を必要な数まで下げる。
+- `CONFIG_ZMK_RUNTIME_MACRO_POOL_BYTES` を下げる。
+- `CONFIG_ZMK_STUDIO_RPC_THREAD_STACK_SIZE=8192` は大きいが、これを下げると
+  `GetMacro` でフリーズする。先に上の2つで削る。
 
 ### 実機がフリーズする
 

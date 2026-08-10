@@ -23,15 +23,21 @@ manifest:
       revision: zmk-v0.3.0.0
     # runtime macro / runtime combo の共通基盤。両モジュールの west.yml は
     # これを main で import するため、revision を固定する目的で明示的に置く。
+    #
+    # 2026-07-07 以降の zmk-feature-custom-settings は Zephyr 4.1 前提になり、
+    # ZMK v0.3 の Zephyr 3.5 ではビルドできない (configdefault と
+    # zephyr_linker_sources(ROM_SECTIONS) がどちらも未対応)。3モジュールとも
+    # Zephyr 3.5 で通る最後の組み合わせに固定する。詳細は
+    # docs/dya-studio-runtime-macro-combo.md §3 を参照。
     - name: zmk-feature-custom-settings
       remote: cormoran
-      revision: c6a7fef3a3be3d3ace5de9a4b0628c6418cd1f3f
+      revision: 5be86dcfb903ecc12624b02cadb40bbdbc78abe3
     - name: zmk-feature-runtime-macro
       remote: cormoran
-      revision: 38530962eb7061b60efcb98e84585cfb1f0cb6de
+      revision: 0a7c3bcefb63f479fe0292aaff2301f2c0440543
     - name: zmk-feature-runtime-combo
       remote: cormoran
-      revision: d9490e7b5d41c516221d131241009e81740efcee
+      revision: b067f7c2c3aea609fd2d6a9fb00ffe73e2586893
     - name: zmk-component-bmp-boost
       remote: sekigon-gonnoc
       import: west.yml
