@@ -12,6 +12,7 @@
 - **未解決: 完成版の右 central を書くと、右が左 peripheral に接続しにいかない。**
   機能を外した診断用の右では接続でき、左のキーも PC に入力できた。
   完成版の右に入っているどの機能が原因かを切り分けている最中 (§4)。
+- 実機で試した組み合わせと結果は §8、ログの抜粋と解釈は §9、サイズの記録は §10。
 
 ## 1. 利用者の条件
 
@@ -261,7 +262,213 @@ Zephyr は commit を静的ハンドラ (`SETTINGS_STATIC_HANDLER_DEFINE`) に�
 5. 実機で問題が無ければ、`feat/zephyr-4.1-main-dya` から `main` へ PR を作る。
    commit と PR の書式は、リポジトリの既存の commit (日本語、`feat:`/`fix:`/`docs:`) に合わせる。
 
-## 8. 気を付けること
+## 8. 検証したパターン (時系列)
+
+「左」「右」は書き込んだファイル (§6)。特記が無ければ左右とも USB 給電で、電池なし。
+
+| # | 右 | 左 | 保存データの状態 | 結果 |
+| --- | --- | --- | --- | --- |
+| T1 | `3_full_right_central` (終端 0x85400) | — | — | コピー中にエラー。再接続してもブートローダー (USB ストレージ) のまま |
+| T2 | `2_stage1_right_central` (0x7C700) | — | v0.3 から引き継ぎ | 書き込めてキーボードとして認識された。USB 接続中、PC 全体が重い |
+| T3 | `diagA_right_no_trackball` | — | 同上 | PC は重いまま。右の LED が約 7 割の時間点灯し、点灯中は PC のマウスが止まる |
+| T4 | `diagB_right_no_usb_serial` | — | 同上 | T3 と同じ |
+| T5 | `2_stage1` | — | 同上。**Windows の Bluetooth をオフ** | PC は重くならない。LED も点きっぱなしにならない → §5.2 の原因が確定 |
+| T6 | `4_final_right_central` | `4_final_left_peripheral` | 右だけ BT_CLR (ホストの profile) を実行 | 書き込みは成功し、PC も重くならない。右のキーとトラックボールは効く。**左は効かない** |
+| T7 | 同上 | 同上 | 同上 | 左の LED は起動時に1回点滅した後、消えたまま。DYA Studio の Troubleshooting では左の電池残量が「無効」 |
+| T8 | `2_stage1` | `4_final_left` | 同上 | 左は効かない。※ 左に古い鍵が残っていたので、結論は出せない |
+| T9 | `4_final_right` | 左に `4_final_settings_reset` → `4_final_left` | 利用者の報告では左をリセット。**実際には消えていなかった** (T12 で判明) | 左は効かない。左の LED: 短く1回点灯 → 消灯 → 約1秒点灯 → 消灯。利用者は「以前動いていたファームウェアに戻しても、左だけ効かない」とも報告 (左右どちらを戻したかは不明) |
+| T10 | 右に `settings_reset` → `4_final_right` | 左に `settings_reset` → `4_final_left` | 右は消去できた。左は消えていなかった (T12) | 左は効かない。左の LED: 起動直後に一瞬点灯 → 消灯 → 約 0.5 秒点灯 → 消灯 |
+| T11 | `5_diaglog_right` | `5_diaglog_left` | T10 の状態 | 左は効かない。起動直後のログが流れて欠けた (§9.1) |
+| T12 | `6_diaglog_right` | `6_diaglog_left` | T10 の状態 | 左は効かない。右が接続して購読までしたが、**左がペアリングを `0x3` で拒否**。左に電池履歴 187 件が残っていた → 左は消去されていなかった (§9.2) |
+| T13 | (右は電源オフ) | `7_diaglog_left_reset` | 左を消去 | 消去を確認。`Erasing settings flash partition`、`count=0`、`data wra: 0, 0` (§9.3) |
+| T14 | `4_final_right` | `4_final_left` | 左右とも鍵なし | 左は効かない。ログなし |
+| T15 | `6_diaglog_right` | `6_diaglog_left` | 消去なしで T14 の続き | **成功。** ペアリングと暗号化ができ、左の A/S/D/F が PC に入力された (§9.4) |
+| T16 | `4_final_right` | `4_final_left` | T15 で左右が鍵を保存済み | 左は効かない |
+| T17 | `4_final_right` | `6_diaglog_left` | 同上 | 左は効かない。**右が接続しにこない** (§9.5) |
+| T18 | `8_bisect1`〜`8_bisect4` を順に | `6_diaglog_left` | 同上 | **結果待ち** (§4.6) |
+
+読み取り:
+
+- T14 から T15 の間に消去はしていない。T15 の起動時、左の NVS は `data wra: 0, 34` で、
+  T14 のときに少しだけ書き込まれていたが、T15 では新規にペアリングしている
+  (`auth_pairing_accept` が出ている)。つまり T14 では、そもそもペアリングまで進んで
+  いなかったと考えられる。T14 の失敗も「完成版の右が接続しない」で説明できる。
+- T15 → T16 → T17 は、鍵を保存したまま右のファームウェアだけを替えている。
+  右が完成版のときだけ失敗するので、原因は完成版の右にある。
+- T6〜T10 の失敗には、鍵の食い違い (§5.3) と完成版の右の問題 (§4) が重なっていた
+  可能性がある。
+
+## 9. 動作ログの詳細
+
+ログは利用者がシリアルターミナルからコピーしたもの。関係する行だけを抜粋した。
+時刻は左右で別々 (それぞれの起動からの経過時間)。
+
+### 9.1 T11 (`5_diaglog`、起動直後が欠けた)
+
+左:
+
+```
+[00:00:00.008,087] <inf> bt_hci_core: No ID address. App must call settings_load()
+[00:00:00.008,117] <inf> zmk_battery_history: Initializ[00:00:37.383,605] ...   ← ここで途切れた
+[00:00:47.820,465] <dbg> zmk: send_position_state_callback: Error notifying -128
+[00:00:47.821,197] <dbg> zmk_battery_non_lipo: non_lipo_sample_fetch: ADC raw 4 ~ 3 mV
+[00:00:47.821,228] <wrn> zmk_battery_non_lipo: Battery voltage (3mv) below critical threshold (900mv) but USB power detected, staying on
+```
+
+右: 起動直後が `bt_hci_core:` で途切れた。その後 60 秒間、split 関連のログは無く、
+`split_power_mgmt: power_mode_transition: USB power detected, staying in active mode`
+だけが5秒ごとに出ていた。
+
+→ ログのバッファ不足。T12 以降は `LOG_BUFFER_SIZE=32768` と
+`LOG_PROCESS_THREAD_STARTUP_DELAY_MS=20000` を付けた。
+
+### 9.2 T12 (`6_diaglog`、ペアリング拒否)
+
+左:
+
+```
+[00:00:00.006,103] <inf> fs_nvs: alloc wra: 2, e60
+[00:00:00.006,134] <inf> fs_nvs: data wra: 2, 100
+[00:00:00.764,831] <inf> zmk_battery_history: Battery history loaded: count=187, head=0
+[00:00:01.209,808] <wrn> zmk: Failed to set BAS GATT battery level (err -11)
+[00:00:03.761,047] <inf> bt_hci_core: Identity: E7:DB:C8:E9:04:76 (random)
+[00:00:04.330,383] <inf> bas: BAS Notifications enabled
+[00:00:05.332,580] <err> zmk: Security failed: F0:C1:C6:1D:A0:26 (random) level 1 err 4
+[00:00:05.568,420] <err> zmk: Security failed: F0:C1:C6:1D:A0:26 (random) level 1 err 4
+[00:00:05.898,468] <err> zmk: Security failed: F0:C1:C6:1D:A0:26 (random) level 1 err 4
+[00:01:12.477,539] <wrn> bt_gatt: Link is not encrypted
+[00:01:12.477,539] <dbg> zmk: send_position_state_callback: Error notifying -128
+```
+
+右:
+
+```
+[0:0:0.574,218] <dbg> zmk: ble_profiles_handle_set: Setting BLE value peripheral_addresses/0
+[0:0:4.324,951] <inf> bt_hci_core: Identity: F0:C1:C6:1D:A0:26 (random)
+[0:0:4.326,141] <dbg> zmk: start_scanning: Scanning successfully started
+[0:0:22.328,765] <dbg> zmk: split_central_device_found: [DEVICE]: E7:DB:C8:E9:4:76 (random), AD evt type 1, AD data len 0, RSSI -61
+[0:0:22.328,796] <dbg> zmk: split_central_eir_found: Found the split service
+[0:0:22.328,826] <dbg> zmk: zmk_ble_put_peripheral_addr: Found existing peripheral address in slot 0
+[0:0:22.332,824] <dbg> zmk: split_central_connected: Connected: E7:DB:C8:E9:4:76 (random)
+[0:0:22.332,855] <dbg> zmk: split_central_process_connection: Current security for connection: 1
+[0:0:23.849,426] <err> bt_smp: pairing failed (peer reason 0x3)
+[0:0:23.856,872] <err> zmk: Security failed: E7:DB:C8:E9:4:76 (random) level 1 err 4
+[0:0:23.909,210] <dbg> zmk: split_central_subscribe: [SUBSCRIBED]          (battery)
+[0:0:23.984,191] <dbg> zmk: split_central_subscribe: [SUBSCRIBED]          (position)
+[0:0:24.44,189] <dbg> zmk: split_central_subscribe: [SUBSCRIBED]           (relay event)
+[0:0:24.81,481] <err> bt_smp: pairing failed (peer reason 0x3)
+[0:0:24.88,714] <dbg> zmk: split_central_notify_func: [UNSUBSCRIBED]
+[0:0:24.411,499] <err> bt_smp: pairing failed (peer reason 0x3)
+[0:0:24.418,670] <dbg> zmk: split_central_security_changed: Skipping updating the physical layout for peripheral with security error
+```
+
+解釈:
+
+- 左の `AD evt type 1` は directed advertising。左は保存済みの鍵の相手 (右) に向けて
+  広告している。
+- `peer reason 0x3` は SMP の Authentication Requirements。
+- Zephyr 4.1 の `smp.c` で、peripheral 側がペアリング要求に 0x3 を返す経路は、
+  `update_keys_check()` の失敗 (既存の鍵の上書き禁止)、`remote_sec_level_reachable()`、
+  SC_PAIR_ONLY なのに SC フラグが無い場合、アプリの `pairing_accept` の拒否。
+- 左右とも `BT_SMP_SC_PAIR_ONLY=y`、`BT_SMP_ENFORCE_MITM=y`、`BT_SMP_APP_PAIRING_ACCEPT=y`。
+  v0.3 も同じ値で動いていたので、設定値の違いは原因ではない。
+- ZMK の `auth_pairing_accept` は v0.3 と同じで、拒否するときは `PAIR_NOT_ALLOWED` を返す。
+  この場合は 0x3 にならない。
+- 左の NVS と電池履歴が残っていたので、「左の古い鍵による上書き拒否」と判断した。
+  T13 で左を消去した後の T15 で成功したので、この判断は正しかった。
+
+### 9.3 T13 (左の消去を確認)
+
+```
+[00:00:00.000,122] <inf> zmk: Erasing settings flash partition
+[00:00:00.679,016] <inf> fs_nvs: alloc wra: 0, fe8
+[00:00:00.679,016] <inf> fs_nvs: data wra: 0, 0
+[00:00:00.682,373] <inf> zmk_battery_history: Battery history loaded: count=0, head=0
+[00:00:04.433,929] <inf> bt_hci_core: Identity: E7:DB:C8:E9:04:76 (random)
+```
+
+identity アドレスは消去しても変わらない (FICR から作られる)。
+
+### 9.4 T15 (成功)
+
+左:
+
+```
+[00:00:00.006,500] <inf> fs_nvs: data wra: 0, 34
+[00:00:00.010,040] <inf> zmk_battery_history: Battery history loaded: count=0, head=0
+[00:00:01.368,103] <inf> bas: BAS Notifications enabled
+[00:00:01.814,178] <dbg> zmk: security_changed: Security changed: F0:C1:C6:1D:A0:26 (random) level 2
+[00:00:02.058,471] <dbg> zmk: split_svc_pos_state_ccc: value 1
+[00:00:02.103,454] <dbg> zmk: split_svc_select_phys_layout_callback: Selecting physical layout after GATT write of 0
+[00:00:02.110,656] <dbg> zmk: split_svc_relay_event_ccc: value 1
+[00:00:44.435,333] <dbg> zmk: split_peripheral_listener:        ← Error notifying が出なくなった
+```
+
+右:
+
+```
+[0:0:4.326,171] <dbg> zmk: start_scanning: Scanning successfully started
+[0:0:15.32,775] <dbg> zmk: split_central_device_found: [DEVICE]: E7:DB:C8:E9:4:76 (random), AD evt type 0, AD data len 25, RSSI -60
+[0:0:15.32,836] <dbg> zmk: split_central_eir_found: Found the split service
+[0:0:15.142,425] <dbg> zmk: split_central_connected: Connected: E7:DB:C8:E9:4:76 (random)
+[0:0:15.142,425] <dbg> zmk: split_central_process_connection: Current security for connection: 1
+[0:0:15.142,974] <dbg> zmk: transport_status_changed_cb: Central at 0x6ef3c changed status: enabled 1, available 1, connections 2
+[0:0:16.366,271] <dbg> zmk: split_central_subscribe: [SUBSCRIBED]
+[0:0:16.396,118] <dbg> zmk: auth_pairing_accept: role 0, open? yes
+[0:0:16.777,313] <dbg> zmk: auth_pairing_complete: SKIPPING FOR ROLE 0
+[0:0:16.777,526] <dbg> zmk: security_changed: Security changed: E7:DB:C8:E9:4:76 (random) level 2
+[0:0:17.11,230] <dbg> zmk: split_central_chrc_discovery_func: Found select physical layout handle
+[0:0:59.356,201] <dbg> zmk: split_central_notify_func: data  0 4 0 0 ...
+[0:0:59.356,445] <dbg> zmk: on_keymap_binding_pressed: position 10 keycode 0x70004
+[0:1:0.661,468] <dbg> zmk: on_keymap_binding_pressed: position 11 keycode 0x70016
+[0:1:1.883,941] <dbg> zmk: on_keymap_binding_pressed: position 12 keycode 0x70007
+[0:1:2.956,451] <dbg> zmk: on_keymap_binding_pressed: position 13 keycode 0x70009
+```
+
+左の広告は `AD evt type 0` (通常の connectable advertising、AD data len 25)。
+右の scan 開始は起動から約 4.3 秒後で、`zmk_ble_ready` → `update_advertising` の直後。
+
+### 9.5 T17 (完成版の右、失敗)
+
+左 (`6_diaglog_left`、鍵は保存済み):
+
+```
+[00:00:00.006,347] <inf> fs_nvs: data wra: 0, ac
+[00:00:00.010,711] <inf> bt_hci_core: Identity: E7:DB:C8:E9:04:76 (random)
+[00:00:03.760,772] <inf> zmk_status_led: Status LED initialization completed
+[00:00:06.042,114] <err> zmk: Failed to start advertising (-120)
+[00:00:15.797,424] <dbg> zmk: send_position_state_callback: Error notifying -128
+（以降、キーを押すたびに Error notifying -128。接続、Security changed、ccc のログは一度も出ない）
+```
+
+- -120 は `EALREADY`。広告はすでに動いている。
+- 左は鍵を持っているので、右に向けて directed advertising をしていると考えられる。
+  T12 では `AD evt type 1` だった。
+- 右のログは無い (完成版はサイズに余裕がなく、USB ログを入れられない)。
+
+## 10. ビルドとサイズの記録
+
+| 成果物 | FLASH | UF2 の終端 | 備考 |
+| --- | --- | --- | --- |
+| v0.3 右 central | — | 0x76700 | 書き込めていた (`feat/runtime-macro-combo` を再ビルド) |
+| ステージ1 右 (Zephyr 4.1、機能追加前) | 353,880 B | 0x7C700 | 書き込める (T2) |
+| 完成版 右 (縮小前) | 390,008 B | 0x85400 | 書き込めない (T1) |
+| printf 縮小だけ | 384,120 B | 0x83D00 | 計測のみ |
+| LTO だけ | 353,856 B | 0x7C700 | 計測のみ |
+| **完成版 右 (LTO + printf 縮小)** | 348,064 B | 0x7B000 | `4_final_right` |
+| 完成版 右 debug | 351,540 B | 0x7BE00 | kscan-diagnostics 入り |
+| 完成版 左 | 200,372 B | 0x56F00 | |
+| ログ版 右 (`6_diaglog_right`) | 297,564 B | 0x6F000 | 追加機能と Studio なし |
+| ログ版 左 (`6_diaglog_left`) | 242,876 B | 0x61500 | |
+
+RAM は右 central の完成版で 151,452 B / 256 KB。
+
+v0.3 とステージ1の右で `.config` を比べた結果 (主な違い):
+`NRFX_USBD` → `NRF_USBD_COMMON`、`PM_DEVICE_SYSTEM_MANAGED=y` が追加、
+`INPUT_THREAD_STACK_SIZE` が 512 → 1024、`BT_CONN_TX_USER_DATA_SIZE` が 8 → 16、
+`CDC_ACM_TX_DELAY_MS=100` が追加。SPI / GPIO まわりの値は同じ。
+
+## 11. 気を付けること
 
 - 完成版の右に何かを足すと、すぐサイズ上限を超える。上限を超えるとリンクで失敗する。
 - `CONFIG_ZMK_BEHAVIOR_LOCAL_ID_TYPE_CRC16` にしない (§3.2)。
