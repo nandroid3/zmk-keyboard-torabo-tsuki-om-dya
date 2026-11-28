@@ -9,6 +9,24 @@
 // なく右 central の overlay に置く。runtime combo は position ベースなので
 // behavior の定義を必要としない。
 #include <behaviors/runtime_macro.dtsi>
+// &rtd (runtime tap dance) も同じ理由で右 central だけに置く。
+#include <behaviors/runtime_tapdance.dtsi>
+
+/ {
+    // DYA Studio の Keymap プレビューに出すトラックボール
+    // (zmk-feature-module-physical-layout)。座標は physical layout と同じ
+    // 単位で、左右の間の右寄りに置いた目安の位置。クリックすると
+    // runtime input processor (mouse / scroll) の設定を開ける。
+    trackball_layout: trackball_layout {
+        compatible = "cormoran,physical-layout-trackball";
+        display-name = "Trackball";
+        size = <150>;
+        x = <700>;
+        y = <75>;
+        linked-device-identifiers = "mouse", "scroll";
+        linked-subsystems = "cormoran_rip", "cormoran_rip";
+    };
+};
 
 &pointing_listener {
     input-processors =

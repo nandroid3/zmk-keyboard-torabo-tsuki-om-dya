@@ -41,6 +41,39 @@ manifest:
       remote: cormoran
       revision: d9490e7b5d41c516221d131241009e81740efcee # main
 
+    # ---- DYA Studio 最新版の機能モジュール (DYA2 の構成に合わせる) ----
+    # 各モジュールの west.yml は custom-settings / os-detection を main で
+    # import するだけなので import は使わず、ここで固定する。
+    - name: zmk-feature-fast-keymap
+      remote: cormoran
+      revision: 21d9af3c2ad694f823ad007b361b091c1e366eee # main
+    - name: zmk-feature-input-stream
+      remote: cormoran
+      revision: aeb015908a42a7615ccdccc7feb3a10d23132a71 # main
+    - name: zmk-feature-module-physical-layout
+      remote: cormoran
+      revision: 4f18de45dc27820725d267916b4cdacc0e0b6cf9 # main
+    - name: zmk-feature-os-detection
+      remote: cormoran
+      revision: 3052679f645b8fc1997275c2eaa6b86bdd55ca01 # main
+    # DYA Studio の Connection 画面が使う Studio RPC 版は未マージの
+    # codex/custom-rpc-rewrite にしかない (DYA2・開発者ガイドも同じ)。
+    - name: zmk-feature-default-layer
+      remote: cormoran
+      revision: b25cb5b324da2d9bbc84e1877c775f5b2b7c6845 # codex/custom-rpc-rewrite
+    - name: zmk-feature-device-info
+      remote: cormoran
+      revision: 8cedd2dd9f04e19ea5a17b94914dd47a09d8db11 # main
+    - name: zmk-feature-watchdog
+      remote: cormoran
+      revision: 84ad14c6c3645dc40b23f45d08ab45418655f912 # main
+    - name: zmk-feature-kscan-diagnostics
+      remote: cormoran
+      revision: 1432f7fe0cfe903cd7d3c9931ae6bd6f2e1f328e # main
+    - name: zmk-feature-runtime-tapdance
+      remote: cormoran
+      revision: 3ed2c36ed94b16601eeba2ed39a27cc93e9a53ee # main
+
     # ---- ハードウェア (sekigon-gonnoc) ----
     # master が ZMK v0.4 / Zephyr 4.1 (HWMv2) 対応版。v0.2 は ZMK v0.3 用。
     # west.yml の import は non-lipo-battery-management を main で取り込む
