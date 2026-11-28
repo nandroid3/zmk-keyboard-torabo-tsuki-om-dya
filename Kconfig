@@ -1,0 +1,6 @@
+# bmp_boost (sekigon-gonnoc/zmk-component-bmp-boost) は ZMK 専用のボードで、
+# ZMK 用の storage パーティションと UF2 ブートモードを持つ。ボード側が
+# ZMK_BOARD_COMPAT を宣言していないため、ZMK v0.4 の build-user-config.yml の
+# 「Missing ZMK Compat」チェックで失敗する。ここで宣言を補う。
+config ZMK_BOARD_COMPAT
+    default y if BOARD_BMP_BOOST

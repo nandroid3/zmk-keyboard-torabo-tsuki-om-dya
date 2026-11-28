@@ -1,5 +1,9 @@
 # torabo-tsuki LP Sサイズ（右手側トラックボール）を DYA Studio に対応させる手順
 
+> **2026-11-28 追記:** Zephyr 4.1 / `cormoran/zmk` `main+dya` へ移行した。
+> 本書の v0.3 固定構成とバージョン固定の記述は古い。現行の構成と書き込み手順は
+> [dya-studio-zephyr-4.1-migration.md](./dya-studio-zephyr-4.1-migration.md) を参照する。
+
 調査日: 2026-07-27
 
 ## 1. 結論
@@ -180,6 +184,10 @@ central/peripheral の配置を確認し、専用の成果物と processor を�
 
 動作確認後に更新する場合も、一度に全 revision を動かさず、1依存ずつ更新して
 右 central、左 peripheral、settings reset の3成果物を再ビルドする。
+
+2026-08-10 に、`zmk-feature-custom-settings`、`zmk-feature-runtime-macro`、
+`zmk-feature-runtime-combo` の3つを追加した。固定した revision と根拠は
+[dya-studio-runtime-macro-combo.md](./dya-studio-runtime-macro-combo.md) §3 にある。
 
 ## 6. 実装手順
 
@@ -677,6 +685,12 @@ bond 不整合が疑われる場合は、キーボード側の対象 profile と
 調査当日の DYA2 は、`cormoran/zmk` の `main+dya` と Zephyr 4.1 を使い、
 runtime combo、runtime macro、custom settings、fast keymap など、v0.3 の
 導入記事より多くの DYA 機能を有効にしている。
+
+補足 (2026-08-10): このうち custom settings、runtime macro、runtime combo の3つは、
+本書の v0.3 固定構成のままでも導入できることを確認し、実際に追加した。
+使用 API の照合結果と設定は
+[dya-studio-runtime-macro-combo.md](./dya-studio-runtime-macro-combo.md) を参照する。
+fast keymap と Zephyr 4.1 への移行については、以下の方針を変更しない。
 
 一方、torabo-tsuki LP は次へ依存している。
 
