@@ -4,57 +4,64 @@ manifest:
       url-base: https://github.com/cormoran
     - name: sekigon-gonnoc
       url-base: https://github.com/sekigon-gonnoc
+  # 再現できるビルドにするため、すべて commit で固定する。
+  # 追従元のブランチと固定日は docs/dya-studio-zephyr-4.1-migration.md を参照。
   projects:
+    # DYA 用 ZMK (Custom Studio Protocol 対応)。Zephyr は app/west.yml が
+    # 指定する zmkfirmware/zephyr v4.1.0+zmk-fixes を使う。
+    # DYA2 が使う cormoran/zephyr の +nrf-half-duplex-uart は有線 split 用で、
+    # BLE split のこのキーボードには不要。
     - name: zmk
       remote: cormoran
-      revision: 4493783ef88ce2e653bf8217c92ee17140df71e3
+      revision: e5c9b6915b56801193e359dd9bad4a167ce0d1b8 # main+dya
       import: app/west.yml
+
+    # ---- DYA Studio 用モジュール (cormoran) ----
     - name: zmk-module-ble-management
       remote: cormoran
-      revision: zmk-v0.3.0.0
+      revision: 57738cc4fc6ba80e82a7ac57741a0339cb186cd4 # main
     - name: zmk-module-battery-history
       remote: cormoran
-      revision: 307755dd2ad4d320e14de162e8e5ef018f29d929
+      revision: 307755dd2ad4d320e14de162e8e5ef018f29d929 # main
     - name: zmk-module-settings-rpc
       remote: cormoran
-      revision: zmk-v0.3.0.0
+      revision: 78f86df9e6c5edaf57bef3ccbd7f360cfdf49291 # main
     - name: zmk-module-runtime-input-processor
       remote: cormoran
-      revision: zmk-v0.3.0.0
-    # runtime macro / runtime combo の共通基盤。両モジュールの west.yml は
-    # これを main で import するため、revision を固定する目的で明示的に置く。
-    #
-    # 2026-07-07 以降の zmk-feature-custom-settings は Zephyr 4.1 前提になり、
-    # ZMK v0.3 の Zephyr 3.5 ではビルドできない (configdefault と
-    # zephyr_linker_sources(ROM_SECTIONS) がどちらも未対応)。3モジュールとも
-    # Zephyr 3.5 で通る最後の組み合わせに固定する。詳細は
-    # docs/dya-studio-runtime-macro-combo.md §3 を参照。
+      revision: decf628d7ce5ed95b520c650824c28ea9de649c1 # main
+    # runtime macro / combo / input processor の共通基盤。各モジュールの
+    # west.yml は main で import するため、ここで明示して commit を固定する。
     - name: zmk-feature-custom-settings
       remote: cormoran
-      revision: 5be86dcfb903ecc12624b02cadb40bbdbc78abe3
+      revision: c6a7fef3a3be3d3ace5de9a4b0628c6418cd1f3f # main
     - name: zmk-feature-runtime-macro
       remote: cormoran
-      revision: 0a7c3bcefb63f479fe0292aaff2301f2c0440543
+      revision: 38530962eb7061b60efcb98e84585cfb1f0cb6de # main
     - name: zmk-feature-runtime-combo
       remote: cormoran
-      revision: b067f7c2c3aea609fd2d6a9fb00ffe73e2586893
+      revision: d9490e7b5d41c516221d131241009e81740efcee # main
+
+    # ---- ハードウェア (sekigon-gonnoc) ----
+    # master が ZMK v0.4 / Zephyr 4.1 (HWMv2) 対応版。v0.2 は ZMK v0.3 用。
+    # west.yml の import は non-lipo-battery-management を main で取り込む
+    # だけなので使わず、下で明示的に固定する。
     - name: zmk-component-bmp-boost
       remote: sekigon-gonnoc
-      import: west.yml
-      revision: v0.2
+      revision: 2f5567523b6f0bc39575d48ed746ed9d635edf8b # master
     - name: zmk-feature-status-led
       remote: sekigon-gonnoc
-      revision: main
+      revision: 6ad3fc6d5e673ced58478a1ea6bcf5cfb68cc959 # main
     - name: zmk-driver-paw3222
       remote: sekigon-gonnoc
-      revision: torabo-tsuki
+      revision: 0e1835c57f88d215ce401b6d0901f361629621fc # torabo-tsuki
     - name: zmk-driver-iqs7211e
       remote: sekigon-gonnoc
+      revision: 436d3c42172abf812ec104521f29384fc02fc50e # master
     - name: zmk-feature-cdc-acm-bootloader-trigger
       remote: sekigon-gonnoc
-      revision: v0.2
+      revision: 37ca1ef9e42d62040387590542585da033d12571 # main (ZMK v0.4 対応)
     - name: zmk-feature-non-lipo-battery-management
       remote: sekigon-gonnoc
-      revision: main
+      revision: 43fa56fb7d1e065393e926b6caa0ea02cb86eca7 # main
   self:
     path: config

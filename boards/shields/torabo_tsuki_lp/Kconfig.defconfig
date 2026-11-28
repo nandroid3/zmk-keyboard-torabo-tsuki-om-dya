@@ -13,7 +13,8 @@ config SPI
 config INPUT
     default y
 
-config ZMK_MOUSE
+# ZMK_MOUSE は非推奨の旧名
+config ZMK_POINTING
     default y
- 
+
 endif
