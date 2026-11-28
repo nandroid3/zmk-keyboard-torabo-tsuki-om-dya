@@ -65,6 +65,8 @@ ZMK v0.3 (Zephyr 3.5) 固定構成から、DYA2 と同じ `cormoran/zmk` `main+d
 - `src/board.c`: Zephyr 4.0 で `INPUT_CALLBACK_DEFINE` が user_data 付きの
   3引数になったため合わせた。
 - `Kconfig.defconfig`: 非推奨の `ZMK_MOUSE` を `ZMK_POINTING` にした。
+- `src/settings_early_init.c` (新規): settings を BLE まわりの初期化より先に
+  初期化する。これが無いと、右が左を探す scan を始めないことがある (§3.7)。
 
 ### 3.3 central / peripheral の設定
 
@@ -156,6 +158,44 @@ code パーティション (0x26000〜0xD8000) の終わりまでは書き込み
 
 LTO で動作が変わる可能性はある。実機で異常があれば、LTO を外して機能を
 減らす (watchdog、device-info、os-detection / default-layer など) ことを検討する。
+
+### 3.7 右が左を探しにいかない問題と、その対処
+
+症状: 右のキーとトラックボールは効くが、左のキーが効かない。右のログには
+エラーが出ず、`update_advertising` の後に `start_scanning` のログが出ない。
+
+原因:
+
+- split central は、左を探す scan の開始を、settings の動的ハンドラ
+  `ble_central` の commit として登録する (`zmk_split_bt_central_init()`)。
+- Zephyr の `settings_subsys_init()` は、最初の呼び出しで動的ハンドラの一覧を
+  空にする。ZMK では `zmk_ble_init()` の `bt_enable()` がこれを最初に呼ぶ。
+- この2つは同じ優先度 (`CONFIG_ZMK_BLE_INIT_PRIORITY`) の `SYS_INIT` で、実行順は
+  リンク順で決まる。split central の側が先に走ると、登録した `ble_central` が
+  消され、scan が始まらない。
+- リンク順は機能の構成で変わる。Studio を外したログ版では動き、Studio を入れた
+  構成では動かなかった。
+
+対処: `src/settings_early_init.c` で、APPLICATION レベルの優先度 0 で
+`settings_subsys_init()` を呼ぶ。先に初期化しておけば、後の呼び出しは何もしない。
+実機で、左右の電源を入れる順番を変えても、抜き挿ししても左がつながることを
+確認した。
+
+実行順が入れ替わっていること自体は、ログでは直接確かめていない。上の原因は、
+ソースの読み取りと、この対処で直ったことからの判断。
+
+ログ版を作るときの注意:
+
+- `dya-studio-central.conf` の `CONFIG_CBPRINTF_NANO=y` は、`%02x` のような
+  桁そろえ (ゼロ埋め) を無視する。
+- ログを出すために `CONFIG_PRINTK=y` にすると `CONFIG_BT_SETTINGS_USE_PRINTK=y`
+  になり、ペアリング鍵の名前がこの printf で作られる。アドレスに `0x0?` の
+  バイトがあると名前が1文字短くなり、次の起動で鍵を読めない
+  (`bt_keys: Unable to decode address`)。右は鍵なしで新規ペアリングを申し込み、
+  鍵を持つ左が `peer reason 0x3` で拒否する。
+- `PRINTK=y` のビルドには、必ず `-DCONFIG_BT_SETTINGS_USE_PRINTK=n` を付ける。
+  完成版は `PRINTK=n` なので、この問題は起きない。
+- 壊れた鍵が保存された場合は、左右とも settings を消去してペアリングし直す。
 
 ## 4. 保存データの引き継ぎ
 

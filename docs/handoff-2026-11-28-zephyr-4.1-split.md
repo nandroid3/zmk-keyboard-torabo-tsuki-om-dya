@@ -2,6 +2,15 @@
 
 作成日: 2026-11-28
 
+> **追記 (2026-11-28): §4 の問題は解決した。** 原因は追加した機能ではなく、
+> settings の動的ハンドラ `ble_central` が起動中に消されることだった。
+> `src/settings_early_init.c` で対処した。原因と対処は
+> [dya-studio-zephyr-4.1-migration.md](./dya-studio-zephyr-4.1-migration.md) §3.7。
+> T15 の後に右を書き替えるたびに失敗したのは、ログ版の右が壊れた名前で鍵を
+> 保存していたため (同 §3.7 の「ログ版を作るときの注意」)。
+> §4.5〜§4.8 の切り分け (機能の bisect) は、この2つが重なっていたので
+> 結論につながらなかった。以下は当時の記録として残す。
+
 ## 0. 要約
 
 - 目的: torabo-tsuki LP (BMP Boost、BLE split、右 central + PAW3222 トラックボール) を、
