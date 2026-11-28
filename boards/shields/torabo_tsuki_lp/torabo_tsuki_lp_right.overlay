@@ -40,9 +40,10 @@
 };
 
 &mouse_runtime_input_processor {
-    // layer_1 は元キーマップのマウスボタン用レイヤー
+    // layer_3 (Mouse) で有効にし、ボールを動かすと layer_3 を一時的に有効にする
+    active-layers = <BIT(3)>;
     temp-layer-enabled;
-    temp-layer = <1>;
+    temp-layer = <3>;
 };
 
 &scroll_runtime_input_processor {
@@ -50,6 +51,6 @@
     y-codes = <INPUT_REL_Y>;
     xy-to-scroll-enabled;
 
-    // layer_2 (Scroll) を押している間、トラックボールをスクロールにする
-    active-layers = <BIT(2)>;
+    // layer_4 (Scroll) を押している間、トラックボールをスクロールにする
+    active-layers = <BIT(4)>;
 };
