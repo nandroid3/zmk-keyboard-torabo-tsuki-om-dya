@@ -26,3 +26,12 @@ include:
       -DCONFIG_ZMK_RUNTIME_MACRO=n -DCONFIG_ZMK_RUNTIME_COMBO=n
       -DCONFIG_ZMK_BATTERY_HISTORY=n
     artifact-name: diaglog_right_central
+  # 左: 起動のたびに settings を消去する版 (ログ付き)。消去できたかをログで確認する。
+  - board: bmp_boost
+    shield: torabo_tsuki_lp_left
+    snippet: >-
+      zmk-usb-logging dya-studio-peripheral
+    cmake-args: >-
+      -DCONFIG_ZMK_SETTINGS_RESET_ON_START=y -DCONFIG_LOG_BUFFER_SIZE=32768
+      -DCONFIG_LOG_PROCESS_THREAD_STARTUP_DELAY_MS=20000
+    artifact-name: diaglog_left_reset
