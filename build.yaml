@@ -1,10 +1,17 @@
-# 一時的な診断用ビルド: 右の main が広告開始 (bt_le_adv_start) で止まる原因を探す。
-# PRINTK=y のときは BT_SETTINGS_USE_PRINTK=n を必ず付ける。
+# 一時的な診断用ビルド: settings の早期初期化 (src/settings_early_init.c) で
+# 右が scan を始めるようになるかを確かめる。
 include:
-  # X. Studio 入りログ版 + HCI コマンドの詳細ログ
+  # 1. 完成版 + 修正
   - board: bmp_boost
     shield: torabo_tsuki_lp_right
-    snippet: &logsnip >-
+    snippet: >-
+      studio-rpc-usb-uart split-central input-trackball input-listener
+      dya-studio-central
+    artifact-name: fix_final_right
+  # 2. Studio 入りログ版 + 修正 (PRINTK=y のときは BT_SETTINGS_USE_PRINTK=n を必ず付ける)
+  - board: bmp_boost
+    shield: torabo_tsuki_lp_right
+    snippet: >-
       zmk-usb-logging split-central dya-studio-central
     cmake-args: >-
       -DCONFIG_PRINTK=y -DCONFIG_BT_SETTINGS_USE_PRINTK=n
@@ -19,32 +26,4 @@ include:
       -DCONFIG_ZMK_WATCHDOG=n -DCONFIG_ZMK_OS_DETECTION=n
       -DCONFIG_ZMK_DEFAULT_LAYER=n
       -DCONFIG_ZMK_RUNTIME_INPUT_PROCESSOR=n
-      -DCONFIG_BT_HCI_CORE_LOG_LEVEL_DBG=y
-    artifact-name: hcilog_x_right
-  # Y. Studio 入りログ版 + HCI コマンドバッファを増やす
-  - board: bmp_boost
-    shield: torabo_tsuki_lp_right
-    snippet: *logsnip
-    cmake-args: >-
-      -DCONFIG_PRINTK=y -DCONFIG_BT_SETTINGS_USE_PRINTK=n
-      -DCONFIG_LOG_BUFFER_SIZE=32768
-      -DCONFIG_LOG_PROCESS_THREAD_STARTUP_DELAY_MS=20000
-      -DCONFIG_ZMK_STUDIO_TRANSPORT_UART=n
-      -DCONFIG_ZMK_DEVICE_INFO=n -DCONFIG_ZMK_BATTERY_HISTORY=n
-      -DCONFIG_ZMK_FAST_KEYMAP=n -DCONFIG_ZMK_INPUT_STREAM_FEATURE=n
-      -DCONFIG_ZMK_PHYSICAL_LAYOUTS_FEATURE=n
-      -DCONFIG_ZMK_RUNTIME_TAPDANCE=n -DCONFIG_ZMK_RUNTIME_MACRO=n
-      -DCONFIG_ZMK_RUNTIME_COMBO=n
-      -DCONFIG_ZMK_WATCHDOG=n -DCONFIG_ZMK_OS_DETECTION=n
-      -DCONFIG_ZMK_DEFAULT_LAYER=n
-      -DCONFIG_ZMK_RUNTIME_INPUT_PROCESSOR=n
-      -DCONFIG_BT_BUF_CMD_TX_COUNT=4
-    artifact-name: hcilog_y_right_cmdbuf4
-  # Z. 完成版 + HCI コマンドバッファを増やす
-  - board: bmp_boost
-    shield: torabo_tsuki_lp_right
-    snippet: >-
-      studio-rpc-usb-uart split-central input-trackball input-listener
-      dya-studio-central
-    cmake-args: -DCONFIG_BT_BUF_CMD_TX_COUNT=4
-    artifact-name: final_z_cmdbuf4
+    artifact-name: fix_log_right
