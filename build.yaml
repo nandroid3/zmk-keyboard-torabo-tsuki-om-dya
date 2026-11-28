@@ -1,28 +1,26 @@
+# 一時的な診断用ビルド (左右の split 接続をログで調べる)。main へは入れない。
 include:
-  - board: bmp_boost
-    shield: torabo_tsuki_lp_right
-    snippet: >-
-      studio-rpc-usb-uart split-central input-trackball input-listener
-      dya-studio-central
-    artifact-name: torabo_tsuki_lp_right_central
+  # 左: USB ログ付き。zmk-usb-logging が CDC ACM を作るので studio-rpc-usb-uart は外す。
   - board: bmp_boost
     shield: torabo_tsuki_lp_left
-    # studio-rpc-usb-uart is kept on the peripheral only to provide the USB
-    # CDC ACM plumbing that zmk-feature-cdc-acm-bootloader-trigger selects.
-    # CONFIG_ZMK_STUDIO is off here, so no Studio RPC is built into it.
     snippet: >-
-      studio-rpc-usb-uart dya-studio-peripheral
-    artifact-name: torabo_tsuki_lp_left_peripheral
-  # 切り分け用。&studio_unlock を押さずに DYA Studio へ接続できる。
-  # 通常はこちらを書き込まないこと。dya-studio-debug-unlocked は
-  # dya-studio-central の CONFIG_ZMK_STUDIO_LOCKING=y を上書きするため、
-  # 必ず後ろに置く。
+      zmk-usb-logging dya-studio-peripheral
+    cmake-args: -DCONFIG_BT_LOG_LEVEL_INF=y
+    artifact-name: diaglog_left_peripheral
+  # 右: USB ログ付き。サイズ上限に収めるため DYA の追加機能を外す。
   - board: bmp_boost
     shield: torabo_tsuki_lp_right
     snippet: >-
-      studio-rpc-usb-uart split-central input-trackball input-listener
-      dya-studio-central dya-studio-debug-unlocked
-    artifact-name: torabo_tsuki_lp_right_central_debug
-
-  - board: bmp_boost
-    shield: settings_reset
+      zmk-usb-logging split-central input-trackball input-listener
+      dya-studio-central
+    cmake-args: >-
+      -DCONFIG_PRINTK=y -DCONFIG_BT_LOG_LEVEL_INF=y
+      -DCONFIG_ZMK_CDC_ACM_BOOTLOADER_TRIGGER=n
+      -DCONFIG_ZMK_STUDIO=n
+      -DCONFIG_ZMK_FAST_KEYMAP=n -DCONFIG_ZMK_INPUT_STREAM_FEATURE=n
+      -DCONFIG_ZMK_PHYSICAL_LAYOUTS_FEATURE=n -DCONFIG_ZMK_RUNTIME_TAPDANCE=n
+      -DCONFIG_ZMK_OS_DETECTION=n -DCONFIG_ZMK_DEFAULT_LAYER=n
+      -DCONFIG_ZMK_DEVICE_INFO=n -DCONFIG_ZMK_WATCHDOG=n
+      -DCONFIG_ZMK_RUNTIME_MACRO=n -DCONFIG_ZMK_RUNTIME_COMBO=n
+      -DCONFIG_ZMK_BATTERY_HISTORY=n
+    artifact-name: diaglog_right_central
