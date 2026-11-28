@@ -5,7 +5,9 @@ include:
     shield: torabo_tsuki_lp_left
     snippet: >-
       zmk-usb-logging dya-studio-peripheral
-    cmake-args: -DCONFIG_BT_LOG_LEVEL_INF=y
+    cmake-args: >-
+      -DCONFIG_BT_LOG_LEVEL_INF=y -DCONFIG_LOG_BUFFER_SIZE=32768
+      -DCONFIG_LOG_PROCESS_THREAD_STARTUP_DELAY_MS=20000
     artifact-name: diaglog_left_peripheral
   # 右: USB ログ付き。サイズ上限に収めるため DYA の追加機能を外す。
   - board: bmp_boost
@@ -14,7 +16,8 @@ include:
       zmk-usb-logging split-central input-trackball input-listener
       dya-studio-central
     cmake-args: >-
-      -DCONFIG_PRINTK=y -DCONFIG_BT_LOG_LEVEL_INF=y
+      -DCONFIG_PRINTK=y -DCONFIG_BT_LOG_LEVEL_INF=y -DCONFIG_LOG_BUFFER_SIZE=32768
+      -DCONFIG_LOG_PROCESS_THREAD_STARTUP_DELAY_MS=20000
       -DCONFIG_ZMK_STUDIO=n
       -DCONFIG_ZMK_FAST_KEYMAP=n -DCONFIG_ZMK_INPUT_STREAM_FEATURE=n
       -DCONFIG_ZMK_PHYSICAL_LAYOUTS_FEATURE=n -DCONFIG_ZMK_RUNTIME_TAPDANCE=n
