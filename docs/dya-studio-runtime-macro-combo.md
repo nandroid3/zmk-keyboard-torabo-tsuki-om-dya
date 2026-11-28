@@ -1,5 +1,9 @@
 # DYA Studio からマクロとコンボを設定できるようにする
 
+> **2026-11-28 追記:** Zephyr 4.1 / `cormoran/zmk` `main+dya` へ移行した。
+> 本書の v0.3 固定構成とバージョン固定の記述は古い。現行の構成と書き込み手順は
+> [dya-studio-zephyr-4.1-migration.md](./dya-studio-zephyr-4.1-migration.md) を参照する。
+
 調査日: 2026-08-10
 
 ## 1. 結論
